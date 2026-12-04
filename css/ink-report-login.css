@@ -36,10 +36,13 @@ body {
     color: #0867ad;
 }
 
-.login-brand img {
+.login-brand-mark {
+    display: grid;
     width: 142px;
     height: 88px;
-    object-fit: contain;
+    place-items: center;
+    color: #0867ad;
+    font-size: 62px;
 }
 
 .login-brand strong,
