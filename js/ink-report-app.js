@@ -1,5 +1,4 @@
-(function () {
-    const STORAGE_KEY = 'ink-report-app-v1';
+(async function () {
     const factories = ['Nhà máy 1', 'Nhà máy 2', 'Nhà máy 3', 'Nhà máy 6A', 'Nhà máy 6B', 'Nhà máy 7', 'Nhà máy 9'];
     const pages = {
         overview: { title: 'Tổng quan', icon: 'fa-chart-pie', description: 'Theo dõi lượng mực sử dụng theo nhà máy.' },
@@ -16,47 +15,30 @@
         const day = String(date.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
     };
-    const daysAgo = (days) => {
-        const date = new Date();
-        date.setDate(date.getDate() - days);
-        return dateString(date);
-    };
-    const demoData = {
-        users: [
-            { id: 'user-admin', name: 'Quản trị hệ thống', username: 'admin', password: 'admin123', roles: ['admin'] },
-            { id: 'user-qc', name: 'Nguyễn Thị Mai', username: 'qc', password: 'qc123456', roles: ['qc'] },
-            { id: 'user-leader', name: 'Trần Văn Hùng', username: 'totruong', password: 'tt123456', roles: ['leader'] },
-            { id: 'user-worker', name: 'Công nghệ sản xuất', username: 'congnghe', password: 'cn123456', roles: ['tech'] }
-        ],
-        factoryLots: [
-            { id: 'lot-1001', date: daysAgo(0), factory: factories[0], machine: 'M-01', order: 'DH-1042', itemCode: 'MH-PE-3040', cylinderCode: 'TR-01, TR-02', quantity: 12000, cylinderChecked: true, maquetteChecked: true, qcConfirmed: false, qcBy: '', leaderConfirmed: false, leaderBy: '' },
-            { id: 'lot-1002', date: daysAgo(1), factory: factories[1], machine: 'M-02', order: 'DH-1038', itemCode: 'MH-MC-25', cylinderCode: 'TR-08', quantity: 8500, cylinderChecked: true, maquetteChecked: true, qcConfirmed: true, qcBy: 'Nguyễn Thị Mai', leaderConfirmed: true, leaderBy: 'Trần Văn Hùng' }
-        ],
-        warrantyLots: [
-            { id: 'warranty-1001', date: daysAgo(1), sentDate: daysAgo(1), factory: factories[0], lot: 'BH-2026-021', product: 'Túi PE 30x40', issue: 'Lệch màu so với mẫu', status: 'Đang xử lý' }
-        ],
-        evaluations: [
-            { id: 'evaluation-1001', date: daysAgo(0), factory: factories[0], lot: 'IN-2026-1042', condition: 'Chờ đánh giá', note: 'Kiểm tra màu in đầu ca' }
-        ],
-        inkUsage: [
-            { id: 'ink-1001', date: daysAgo(0), factory: factories[0], order: 'DH-1042', itemCode: 'MH-PE-3040', pantone: 'White', inkType: 'Mực nước', openingStock: 20, receivedStock: 5, usedStock: 18.5, closingStock: 6.5, remainingReason: 'Lượng còn trong thùng', leaderConfirmed: false, leaderBy: '' },
-            { id: 'ink-1002', date: daysAgo(1), factory: factories[1], order: 'DH-1038', itemCode: 'MH-MC-25', pantone: 'Blue 286 C', inkType: 'Mực dung môi', openingStock: 12, receivedStock: 4, usedStock: 12, closingStock: 4, remainingReason: 'Chờ ca sau', leaderConfirmed: false, leaderBy: '' },
-            { id: 'ink-1003', date: daysAgo(6), factory: factories[2], order: 'DH-1021', itemCode: 'MH-1021', pantone: 'Red 032 C', inkType: 'Mực nước', openingStock: 10, receivedStock: 0, usedStock: 9.5, closingStock: 0.5, remainingReason: 'Lượng còn trong thùng', leaderConfirmed: true, leaderBy: 'Trần Văn Hùng' },
-            { id: 'ink-1004', date: daysAgo(12), factory: factories[0], order: 'DH-0988', itemCode: 'MH-0988', pantone: 'Black C', inkType: 'Mực dung môi', openingStock: 25, receivedStock: 0, usedStock: 22, closingStock: 3, remainingReason: 'Lượng còn trong thùng', leaderConfirmed: true, leaderBy: 'Trần Văn Hùng' }
-        ]
-    };
-    const loadData = () => {
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-            return saved && saved.users ? { ...demoData, ...saved, users: saved.users } : demoData;
-        } catch (error) {
-            return demoData;
+    const wrapper = document.getElementById('wrapper');
+    let session;
+    let initialState;
+    try {
+        session = await window.InkReportAuth.getSession();
+        initialState = await window.InkReportAuth.getState();
+    } catch (error) {
+        if (error.status === 401) {
+            window.location.replace('login.html');
+            return;
         }
-    };
+        console.error('Unable to load application state:', error);
+        wrapper.textContent = 'Không thể tải dữ liệu từ máy chủ. Vui lòng tải lại trang hoặc liên hệ quản trị viên.';
+        return;
+    }
 
-    let data = loadData();
-    let currentUserId = window.InkReportAuth.userId;
-    const signedInUser = data.users.find((user) => user.id === currentUserId) || data.users[0];
+    let data = initialState.state;
+    let stateRevision = initialState.revision;
+    let currentUserId = session.user.id;
+    const signedInUser = data.users.find((user) => user.id === currentUserId);
+    if (!signedInUser) {
+        window.location.replace('login.html');
+        return;
+    }
     let currentPage = signedInUser.roles.includes('qc') ? 'factoryLots' : 'overview';
     let dateFrom = dateString(new Date(today.getFullYear(), today.getMonth(), 1));
     let dateTo = dateString(today);
@@ -66,8 +48,6 @@
     let editingUserId = null;
     let showNotifications = false;
     let focusRecordId = null;
-    const wrapper = document.getElementById('wrapper');
-
     const oldFactoryNames = {
         'Nhà máy Bình Dương': factories[0],
         'Nhà máy Đồng Nai': factories[1],
@@ -125,7 +105,44 @@
         if (key === 'users') return hasRole('admin');
         return hasRole('admin') || hasRole('tech');
     };
-    const saveData = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const saveData = async () => {
+        const state = {
+            factoryLots: data.factoryLots,
+            inkUsage: data.inkUsage,
+            warrantyLots: data.warrantyLots,
+            evaluations: data.evaluations,
+            notifications: data.notifications
+        };
+        const result = await window.InkReportAuth.saveState(stateRevision, state);
+        stateRevision = result.revision;
+    };
+    const saveUsers = () => window.InkReportAuth.saveUsers(data.users);
+    async function reloadData() {
+        const result = await window.InkReportAuth.getState();
+        data = result.state;
+        stateRevision = result.revision;
+    }
+    async function persistChanges(save) {
+        try {
+            const result = await save();
+            if (result && result.users) data.users = result.users;
+            if (result && Number.isSafeInteger(result.revision)) stateRevision = result.revision;
+            return true;
+        } catch (error) {
+            if (error.status === 401) {
+                window.location.replace('login.html');
+                return false;
+            }
+            try {
+                await reloadData();
+            } catch (reloadError) {
+                console.error('Unable to reload application state:', reloadError);
+                wrapper.textContent = 'Không thể lưu hoặc tải dữ liệu từ máy chủ. Vui lòng tải lại trang.';
+            }
+            window.alert(error.message);
+            return false;
+        }
+    }
     const formatDate = (value) => value ? new Date(`${value}T00:00:00`).toLocaleDateString('vi-VN') : '-';
     const formatNumber = (value) => Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
     const factoryOptions = (selected) => factories.map((factory) => `<option ${selected === factory ? 'selected' : ''}>${escapeHtml(factory)}</option>`).join('');
@@ -229,7 +246,7 @@
                 <div class="app-panel-body"><form id="record-form"><div class="app-form-grid">
                     <div class="form-group"><label for="user-name">Họ và tên</label><input id="user-name" name="name" value="${escapeHtml(user.name || '')}" class="form-control" required></div>
                     <div class="form-group"><label for="user-username">Tên đăng nhập</label><input id="user-username" name="username" value="${escapeHtml(user.username || '')}" class="form-control" autocomplete="off" required></div>
-                    <div class="form-group"><label for="user-password">${editingUserId ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'Mật khẩu'}</label><input id="user-password" name="password" type="password" class="form-control" autocomplete="new-password" ${editingUserId ? '' : 'required'}></div>
+                    <div class="form-group"><label for="user-password">${editingUserId ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'Mật khẩu'}</label><input id="user-password" name="password" type="password" minlength="10" maxlength="72" class="form-control" autocomplete="new-password" ${editingUserId ? '' : 'required'}></div>
                     <div class="form-group"><label for="user-role">Vai trò</label><select id="user-role" name="role" class="form-control" required><option value="">Chọn vai trò</option><option value="tech" ${user.roles && user.roles.includes('tech') ? 'selected' : ''}>Công nghệ: thêm/sửa dữ liệu</option><option value="qc" ${user.roles && user.roles.includes('qc') ? 'selected' : ''}>QC: chỉ xác nhận</option><option value="leader" ${user.roles && user.roles.includes('leader') ? 'selected' : ''}>Tổ trưởng: chỉ xác nhận</option><option value="admin" ${user.roles && user.roles.includes('admin') ? 'selected' : ''}>Quản trị viên</option></select></div>
                     <div><button class="btn btn-success" type="submit">${editingUserId ? 'Lưu thay đổi' : 'Tạo tài khoản'}</button></div>
                 </div></form></div>
@@ -306,9 +323,9 @@
         if (!hasRole('admin')) return '<div class="app-note">Bạn không có quyền quản trị tài khoản.</div>';
         return `${renderForm()}<section class="app-panel"><div class="app-panel-header"><h3>Tài khoản và quyền xác nhận</h3><span class="small text-muted">${data.users.length} tài khoản</span></div>
             <div class="app-table-wrap"><table class="table app-table"><thead><tr><th>Họ và tên</th><th>Tên đăng nhập</th><th>Vai trò được cấp</th><th>Quyền thao tác</th><th></th></tr></thead><tbody>
-                ${data.users.map((user) => `<tr><td>${escapeHtml(user.name)}${user.id === currentUserId ? ' <span class="app-status">Đang dùng</span>' : ''}</td><td>${escapeHtml(user.username || '-')}</td><td>${user.roles.map((role) => `<span class="app-status mr-1">${roleLabel(role)}</span>`).join('')}</td><td>${user.roles.map(rolePermission).join(' · ')}</td><td><div class="app-actions"><button type="button" class="btn btn-sm btn-outline-secondary" data-edit-user="${escapeHtml(user.id)}" aria-label="Sửa tài khoản ${escapeHtml(user.name)}"><i class="fas fa-edit"></i></button>${user.id !== 'user-admin' ? `<button type="button" class="btn btn-sm btn-outline-danger" data-delete-user="${escapeHtml(user.id)}" aria-label="Xóa tài khoản ${escapeHtml(user.name)}"><i class="fas fa-trash"></i></button>` : ''}</div></td></tr>`).join('')}
+                ${data.users.map((user) => `<tr><td>${escapeHtml(user.name)}${user.id === currentUserId ? ' <span class="app-status">Đang dùng</span>' : ''}</td><td>${escapeHtml(user.username || '-')}</td><td>${user.roles.map((role) => `<span class="app-status mr-1">${roleLabel(role)}</span>`).join('')}</td><td>${user.roles.map(rolePermission).join(' · ')}</td><td><div class="app-actions"><button type="button" class="btn btn-sm btn-outline-secondary" data-edit-user="${escapeHtml(user.id)}" aria-label="Sửa tài khoản ${escapeHtml(user.name)}"><i class="fas fa-edit"></i></button>${user.id !== currentUserId ? `<button type="button" class="btn btn-sm btn-outline-danger" data-delete-user="${escapeHtml(user.id)}" aria-label="Xóa tài khoản ${escapeHtml(user.name)}"><i class="fas fa-trash"></i></button>` : ''}</div></td></tr>`).join('')}
             </tbody></table></div></section>
-            <div class="app-note">Tạo username và mật khẩu riêng cho từng user. Bản demo lưu tài khoản trên trình duyệt; triển khai thật cần backend xác thực.</div>`;
+            <div class="app-note">Tài khoản và phân quyền được kiểm tra trên máy chủ. Mật khẩu mới phải có ít nhất 10 ký tự.</div>`;
     }
 
     function notifyApprovers(page, record) {
@@ -329,7 +346,7 @@
         });
     }
 
-    function addRecord(form) {
+    async function addRecord(form) {
         const values = Object.fromEntries(new FormData(form).entries());
         if (currentPage === 'users') {
             if (!hasRole('admin') || !values.role) return;
@@ -383,14 +400,18 @@
             }
             if (currentPage === 'factoryLots' || currentPage === 'inkUsage') notifyApprovers(currentPage, record);
         }
-        saveData();
+        const saved = await persistChanges(currentPage === 'users' ? saveUsers : saveData);
+        if (!saved) {
+            renderShell();
+            return;
+        }
         showForm = false;
         editingRecordId = null;
         editingUserId = null;
         renderShell();
     }
 
-    wrapper.addEventListener('click', (event) => {
+    wrapper.addEventListener('click', async (event) => {
         const pageButton = event.target.closest('[data-page]');
         if (pageButton) {
             if (!canAccessPage(pageButton.dataset.page)) return;
@@ -402,7 +423,11 @@
             return;
         }
         if (event.target.closest('[data-action="logout"]')) {
-            window.InkReportAuth.signOut();
+            try {
+                await window.InkReportAuth.signOut();
+            } catch (error) {
+                window.alert(error.message);
+            }
             return;
         }
         const notificationToggle = event.target.closest('[data-action="toggle-notifications"]');
@@ -420,7 +445,10 @@
             focusRecordId = notification.recordId;
             showNotifications = false;
             showForm = false;
-            saveData();
+            if (!await persistChanges(saveData)) {
+                renderShell();
+                return;
+            }
             renderShell();
             setTimeout(() => {
                 const row = Array.from(wrapper.querySelectorAll('[data-record-row]')).find((item) => item.dataset.recordRow === focusRecordId);
@@ -468,15 +496,20 @@
                 record.leaderBy = currentUser().name;
             }
             data.notifications.filter((item) => item.userId === currentUserId && item.recordId === record.id && item.role === role).forEach((item) => { item.read = true; });
-            saveData();
+            if (!await persistChanges(saveData)) {
+                renderShell();
+                return;
+            }
             renderShell();
             return;
         }
         const deleteButton = event.target.closest('[data-delete-user]');
-        if (deleteButton && hasRole('admin')) {
+        if (deleteButton && hasRole('admin') && deleteButton.dataset.deleteUser !== currentUserId) {
             data.users = data.users.filter((user) => user.id !== deleteButton.dataset.deleteUser);
-            if (!data.users.some((user) => user.id === currentUserId)) currentUserId = data.users[0].id;
-            saveData();
+            if (!await persistChanges(saveUsers)) {
+                renderShell();
+                return;
+            }
             renderShell();
         }
     });
@@ -498,10 +531,10 @@
         }
     });
 
-    wrapper.addEventListener('submit', (event) => {
+    wrapper.addEventListener('submit', async (event) => {
         if (event.target.id !== 'record-form') return;
         event.preventDefault();
-        addRecord(event.target);
+        await addRecord(event.target);
     });
 
     renderShell();

@@ -2,21 +2,23 @@
     const form = document.getElementById('login-form');
     const errorMessage = document.getElementById('login-error');
 
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const values = new FormData(form);
         const username = String(values.get('username') || '').trim().toLowerCase();
         const password = String(values.get('password') || '');
-        const data = window.InkReportAuth.getData();
-        const user = data.users.find((account) => account.username.toLowerCase() === username && account.password === password);
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        errorMessage.hidden = true;
 
-        if (!user) {
-            errorMessage.textContent = 'Tên đăng nhập hoặc mật khẩu chưa đúng.';
+        try {
+            await window.InkReportAuth.login(username, password);
+            window.location.replace('index.html');
+        } catch (error) {
+            errorMessage.textContent = error.message;
             errorMessage.hidden = false;
-            return;
+        } finally {
+            submitButton.disabled = false;
         }
-
-        window.InkReportAuth.setSession(user.id);
-        window.location.replace('index.html');
     });
 })();
