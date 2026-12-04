@@ -1,58 +1,64 @@
 {
-  "description": "The iconic font, CSS, and SVG framework",
-  "keywords": [
-    "font",
-    "awesome",
-    "fontawesome",
-    "icon",
-    "svg",
-    "bootstrap"
-  ],
-  "homepage": "https://fontawesome.com",
-  "bugs": {
-    "url": "http://github.com/FortAwesome/Font-Awesome/issues"
-  },
-  "author": {
-    "name": "Dave Gandy",
-    "email": "dave@fontawesome.com",
-    "web": "http://twitter.com/davegandy"
-  },
-  "contributors": [
-    {
-      "name": "Brian Talbot",
-      "web": "http://twitter.com/talbs"
+    "title": "Quản lý Lô in - mực in",
+    "name": "phanmemquanlyloinmucin",
+    "version": "1.0.0",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "gulp watch",
+        "build": "gulp",
+        "test": "node --test",
+        "restore-data": "node scripts/restore-recovered-state.js"
     },
-    {
-      "name": "Travis Chase",
-      "web": "http://twitter.com/supercodepoet"
+    "description": "Ứng dụng quản lý lô in và mực in có đăng nhập và dữ liệu dùng chung.",
+    "keywords": [
+        "css",
+        "sass",
+        "html",
+        "responsive",
+        "theme",
+        "template",
+        "admin",
+        "app"
+    ],
+    "homepage": "https://github.com/haianhhd123-hue/phanmemquanlyloinmucin",
+    "license": "MIT",
+    "author": "An Phát",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/haianhhd123-hue/phanmemquanlyloinmucin.git"
     },
-    {
-      "name": "Rob Madole",
-      "web": "http://twitter.com/robmadole"
+    "dependencies": {
+        "@fortawesome/fontawesome-free": "5.15.3",
+        "bootstrap": "4.6.0",
+        "bcryptjs": "^2.4.3",
+        "chart.js": "2.9.4",
+        "connect-pg-simple": "^10.0.0",
+        "datatables.net": "1.13.11",
+        "datatables.net-bs4": "1.13.11",
+        "dotenv": "^16.4.7",
+        "express": "^4.21.2",
+        "express-rate-limit": "^7.5.0",
+        "express-session": "^1.18.1",
+        "helmet": "^8.0.0",
+        "jquery": "3.6.0",
+        "jquery.easing": "^1.4.1",
+        "pg": "^8.13.1"
     },
-    {
-      "name": "Geremia Taglialatela",
-      "web": "http://twitter.com/gtagliala"
+    "devDependencies": {
+        "browser-sync": "2.26.14",
+        "del": "6.0.0",
+        "gulp": "4.0.2",
+        "gulp-autoprefixer": "7.0.1",
+        "gulp-clean-css": "4.3.0",
+        "gulp-header": "2.0.9",
+        "gulp-plumber": "^1.2.1",
+        "gulp-rename": "2.0.0",
+        "gulp-sass": "^5.1.0",
+        "gulp-uglify": "3.0.2",
+        "merge-stream": "2.0.0",
+        "sass": "^1.83.0"
     },
-    {
-      "name": "Mike Wilkerson",
-      "web": "http://twitter.com/mw77"
+    "engines": {
+        "node": ">=20"
     }
-  ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/FortAwesome/Font-Awesome"
-  },
-  "engines": {
-    "node": ">=6"
-  },
-  "dependencies": {},
-  "version": "5.15.3",
-  "name": "@fortawesome/fontawesome-free",
-  "main": "js/fontawesome.js",
-  "style": "css/fontawesome.css",
-  "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
-  "scripts": {
-    "postinstall": "node attribution.js"
-  }
 }
